@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #11141c);
+  --panel: light-dark(#eef2fb, #1b2030);
+  --ink: light-dark(#121826, #eef1f8);
+  --soft: light-dark(#4b556b, #aab3c8);
+  --line: light-dark(#cdd5e6, #343c52);
+  --blue: light-dark(#1f3fc4, #9db2ff);
+  --blue-fill: light-dark(#1f3fc4, #2f4fd0);
+  --marker: light-dark(#ffe45c, #6b5a00);
+  --found: light-dark(#cfe3ff, #223d6e);
+  --bad: light-dark(#a51d2d, #ff9aa5);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-blue: var(--blue);
+  --color-fill: var(--blue-fill);
+  --color-marker: var(--marker);
+  --color-found: var(--found);
+  --color-bad: var(--bad);
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  h1 {
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+    line-height: 1.1;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: 1.35rem;
+    line-height: 1.25;
+    font-weight: 650;
+  }
+  a {
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  mark {
+    color: inherit;
+    padding: 0.1em 0.15em;
+    border-radius: 3px;
+    box-decoration-break: clone;
+  }
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.5rem 1.15rem;
+    border-radius: 6px;
+    font-weight: 600;
+    background: var(--blue-fill);
+    color: #fff;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .button.quiet {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .field {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--soft);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+}

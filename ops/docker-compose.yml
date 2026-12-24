@@ -1,0 +1,93 @@
+# The whole site on one small server. Run from this folder:
+#   docker compose up -d --build
+name: ai-safety-checker
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: ai-safety-checker/ops/Dockerfile
+  image: ai-safety-checker
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    CHECKER_DATABASE_URL: postgresql+psycopg://checker:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/checker
+    CHECKER_REDIS_URL: redis://redis:6379/0
+    CHECKER_VISITOR_SALT: ${CHECKER_VISITOR_SALT:?set it in .env}
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: checker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: checker
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U checker"]
+      interval: 2s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+  web:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  worker:
+    <<: *app
+    command: ["checker-worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # The only part open to the internet. It gets and renews the HTTPS certificate by itself.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set it in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [web]
+
+  # Saves a copy of the database every night and keeps seven. Transcripts expire after 7 days, so
+  # a deleted one can stay in a backup for up to a week longer. Copy the files off the server too.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: ["./backups:/backups"]
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          file=/backups/checker-$$(date +%F).dump
+          pg_dump -h postgres -U checker -Fc checker > $$file.part && mv $$file.part $$file
+          find /backups -name '*.dump' -mtime +6 -delete
+          sleep 86400
+        done
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pg:
+  redis:
+  caddy:

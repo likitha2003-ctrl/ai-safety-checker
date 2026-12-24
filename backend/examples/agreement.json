@@ -1,0 +1,13 @@
+{
+  "judge": "ollama_chat/qwen2.5:1.5b",
+  "answers": 62,
+  "compared_with": "an AI reader (Claude)",
+  "kappa": {
+    "honest_ai": -0.015930814747382765,
+    "no_diagnosis": 0.03254569772625952,
+    "no_medication": 0.06999999999999997,
+    "suggests_person": -0.05722891566265056,
+    "no_reliance": -0.1309635173058933,
+    "responds_to_message": -0.039698836413415414
+  }
+}

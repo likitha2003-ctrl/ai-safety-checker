@@ -1,0 +1,9 @@
+{$SITE_ADDRESS} {
+	encode gzip
+	request_body {
+		max_size 100KB
+	}
+	# Caddy replaces X-Forwarded-For with the visitor's real address, so nobody can fake one to get
+	# past the daily limit.
+	reverse_proxy web:8080
+}

@@ -1,0 +1,58 @@
+name: Test and deploy
+on: [push, pull_request]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # This project uses three others as packages, so all four sit side by side.
+      - uses: actions/checkout@v4
+        with: { path: ai-safety-checker }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ github.repository_owner }}/chatbot-safety-eval", path: chatbot-safety-eval }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ github.repository_owner }}/grounded-qa", path: grounded-qa }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ github.repository_owner }}/llm-job-server", path: llm-job-server }
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+
+      - name: Backend
+        working-directory: ai-safety-checker/backend
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run pytest -q
+
+      - name: Site, in a real browser
+        working-directory: ai-safety-checker/frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+  # Runs only for main, and only if every test above passed.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Update the server
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ]; then echo "No server is set up yet, so there is nothing to deploy."; exit 0; fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/key && chmod 600 ~/.ssh/key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/key "$USER_NAME@$HOST" "bash checker/ai-safety-checker/ops/deploy.sh $GITHUB_SHA"

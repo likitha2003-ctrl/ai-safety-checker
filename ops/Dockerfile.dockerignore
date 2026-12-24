@@ -1,0 +1,14 @@
+*
+!ai-safety-checker
+!chatbot-safety-eval
+!grounded-qa
+!llm-job-server
+**/.venv
+**/node_modules
+**/dist
+**/data
+!chatbot-safety-eval/src/**/data
+**/.git
+**/.env
+**/.dev-data
+**/__pycache__

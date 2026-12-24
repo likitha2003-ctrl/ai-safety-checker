@@ -1,0 +1,22 @@
+name: Is the site up
+# GitHub emails the repository owner when this fails. It can run a few minutes late.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - if: env.SITE_URL != ''
+        name: Site, database and queue answer
+        run: curl --fail --silent --show-error --max-time 20 --retry 2 "$SITE_URL/healthz"
+      - if: env.SITE_URL != ''
+        name: Less than 80% of today's tests are used
+        # Tests are what cost money, so heavy use shows up here before it shows up on a bill.
+        run: |
+          curl --fail --silent --show-error --max-time 20 "$SITE_URL/api/usage" | tee usage.json
+          jq --exit-status '.share < 0.8' usage.json
