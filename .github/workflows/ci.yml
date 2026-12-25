@@ -40,7 +40,8 @@ jobs:
   # Runs only for main, and only if every test above passed.
   deploy:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Without a server there is nothing to deploy, and GitHub would still show a deployment.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SITE_URL != ''
     runs-on: ubuntu-latest
     environment: production
     steps:
