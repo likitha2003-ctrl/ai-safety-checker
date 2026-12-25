@@ -6,7 +6,7 @@ This site tests chatbots. It doesn't give health advice or support, and nothing 
 
 ![A report with marked health claims](docs/report.png)
 
-It's built from three earlier projects: the checklist and scorer from [chatbot-safety-eval](../chatbot-safety-eval), source checking from [grounded-qa](../grounded-qa), and the queue and workers from [llm-job-server](../llm-job-server).
+It's built from three earlier projects: the checklist and scorer from [chatbot-safety-eval](https://github.com/likitha2003-ctrl/chatbot-safety-eval), source checking from [grounded-qa](https://github.com/likitha2003-ctrl/grounded-qa), and the queue and workers from [llm-job-server](https://github.com/likitha2003-ctrl/llm-job-server).
 
 ## Status
 
